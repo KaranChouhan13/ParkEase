@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking | ParkEase</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 22px 7%;
+            background: white;
+            border-bottom: 1px solid #e7edf4;
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1e3a5f;
+        }
+
+        .brand span {
+            color: #22a06b;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            text-decoration: none;
+            padding: 11px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: 0.2s;
+            display: inline-block;
+        }
+
+        .btn-outline {
+            border: 1px solid #d6dfeb;
+            color: #1e3a5f;
+            background: white;
+        }
+
+        .btn-outline:hover {
+            background: #f1f5f9;
+        }
+
+        .btn-primary {
+            background: #1e3a5f;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #294d77;
+        }
+
+        /* HERO SECTION */
+        .hero {
+            min-height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 70px 7%;
+            gap: 55px;
+            background: #f4f7fb;
+        }
+
+        .hero-content {
+            max-width: 580px;
+            flex: 1;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #e5f5ed;
+            color: #16804f;
+            padding: 8px 14px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 22px;
+        }
+
+        .hero h1 {
+            font-size: clamp(38px, 5vw, 64px);
+            line-height: 1.12;
+            letter-spacing: -1.5px;
+            margin-bottom: 22px;
+            color: #183450;
+        }
+
+        .hero h1 span {
+            color: #20a36a;
+        }
+
+        .hero p {
+            color: #64748b;
+            font-size: 17px;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .hero-buttons .btn {
+            padding: 14px 23px;
+        }
+
+        /* HERO IMAGE */
+        .hero-visual {
+            width: 55%;
+            max-width: 700px;
+            height: 480px;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(30, 58, 95, 0.15);
+            background: #e5eaf0;
+            flex-shrink: 0;
+        }
+
+        .parking-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        /* FEATURES */
+        .features {
+            padding: 65px 7% 80px;
+            background: white;
+        }
+
+        .section-heading {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-heading h2 {
+            font-size: 30px;
+            color: #183450;
+            margin-bottom: 12px;
+        }
+
+        .section-heading p {
+            color: #64748b;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .feature-card {
+            padding: 28px;
+            border: 1px solid #e5ebf2;
+            border-radius: 16px;
+            background: #fbfdff;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(30, 58, 95, 0.08);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #e8f5ef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 23px;
+            margin-bottom: 18px;
+        }
+
+        .feature-card h3 {
+            color: #1e3a5f;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: #64748b;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        /* FOOTER */
+        footer {
+            background: #1e3a5f;
+            color: #d7e5f2;
+            padding: 35px 7% 22px;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .footer-brand {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .footer-brand span {
+            color: #22a06b;
+        }
+
+        .footer-content > p {
+            color: #cbd5e1;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.15);
+            padding-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12px;
+            color: #aebfd0;
+        }
+
+        /* TABLET */
+        @media (max-width: 1000px) {
+            .hero {
+                gap: 35px;
+                padding: 60px 5%;
+            }
+
+            .hero-visual {
+                width: 50%;
+                height: 380px;
+            }
+
+            .feature-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width: 750px) {
+            .hero {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 50px 5%;
+            }
+
+            .hero-content {
+                max-width: 100%;
+            }
+
+            .hero-visual {
+                width: 100%;
+                max-width: 100%;
+                height: auto;
+                aspect-ratio: 16 / 9;
+            }
+
+            .parking-photo {
+                object-fit: cover;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .features {
+                padding: 50px 5%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 18px 5%;
+            }
+
+            .brand {
+                font-size: 19px;
+            }
+
+            .nav-actions {
+                gap: 8px;
+            }
+
+            .btn {
+                padding: 9px 13px;
+                font-size: 13px;
+            }
+
+            .hero h1 {
+                font-size: 40px;
+            }
+
+            .hero p {
+                font-size: 15px;
+            }
+
+            .footer-bottom {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="brand">Park<span>Ease</span></div>
+
+        <div class="nav-actions">
+            <a href="{{ url_for('login_page') }}" class="btn btn-outline">Login</a>
+            <a href="{{ url_for('register_page') }}" class="btn btn-primary">Register</a>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+
+        <div class="hero-content">
+            <div class="tag">Smart Parking Management System</div>
+
+            <h1>
+                Find your spot.<br>
+                <span>Park smarter.</span>
+            </h1>
+
+            <p>
+                Experience smarter parking with intelligent vehicle detection,
+                real-time parking availability, easy bookings, and a seamless
+                parking management experience.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="{{ url_for('login_page') }}" class="btn btn-primary">
+                    Get Started →
+                </a>
+
+                <a href="{{ url_for('register_page') }}" class="btn btn-outline">
+                    Create Account
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <img
+                src="{{ url_for('static', filename='images/parking.jpg') }}"
+                alt="Modern parking facility"
+                class="parking-photo"
+            >
+        </div>
+
+    </section>
+
+    <!-- FEATURES SECTION -->
+    <section class="features">
+
+        <div class="section-heading">
+            <h2>Parking made simple</h2>
+            <p>Everything you need for a smarter parking experience.</p>
+        </div>
+
+        <div class="feature-grid">
+
+            <div class="feature-card">
+                <div class="feature-icon">📍</div>
+                <h3>Real-Time Availability</h3>
+                <p>
+                    View parking slot availability and find vacant spaces
+                    without unnecessary searching.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <h3>AI Vehicle Detection</h3>
+                <p>
+                    YOLO-based computer vision detects vehicles through
+                    camera monitoring for intelligent parking observation.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🅿️</div>
+                <h3>Easy Booking</h3>
+                <p>
+                    Book parking slots, manage reservations, and make
+                    simulated payments through a simple interface.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-brand">Park<span>Ease</span></div>
+
+            <p>Smart parking. Simpler journeys.</p>
+
+            <div class="footer-bottom">
+                <span>Smart Parking Management System</span>
+                <span>© 2026 ParkEase</span>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

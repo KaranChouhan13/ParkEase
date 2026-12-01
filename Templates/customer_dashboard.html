@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard | Smart Parking</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/customer.css') }}">
+</head>
+<body>
+
+<div class="customer-layout">
+
+    <aside class="customer-sidebar">
+        <div class="brand">
+            <div class="brand-icon">P</div>
+            <div>
+                <h2>ParkEase</h2>
+                <small>Smart Parking System</small>
+            </div>
+        </div>
+
+        <nav>
+            <a href="#overview" class="nav-link active">Overview</a>
+            <a href="#parking" class="nav-link">Parking Spaces</a>
+            <a href="#booking" class="nav-link">Book Parking</a>
+            <a href="#my-bookings" class="nav-link">My Bookings</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="help-box">
+                <strong>Need assistance?</strong>
+                <p>Contact the parking administrator for help.</p>
+            </div>
+
+            <button id="logoutButton" class="logout-button">
+                Logout
+            </button>
+        </div>
+    </aside>
+
+    <main class="customer-main">
+
+       <header class="customer-topbar">
+    <div>
+        <p class="eyebrow">CUSTOMER PORTAL</p>
+        <h1>Parking Overview</h1>
+        <p class="page-subtitle">
+            Find a space and reserve your parking in a few steps.
+        </p>
+    </div>
+
+    <div class="profile-box">
+        <div class="profile-avatar">C</div>
+        <span>Customer</span>
+    </div>
+</header>
+
+        <section class="overview-section" id="overview">
+
+            <div class="welcome-card">
+                <div>
+                    <p class="welcome-label">WELCOME</p>
+                    <h2>Your parking, made simple.</h2>
+                    <p>
+                        Check availability and reserve a space
+                        whenever you need it.
+                    </p>
+                </div>
+                <div class="welcome-symbol">P</div>
+            </div>
+
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon blue">P</div>
+                    <div>
+                        <p>Total Spaces</p>
+                        <h2 id="totalSlots">--</h2>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon green">✓</div>
+                    <div>
+                        <p>Available</p>
+                        <h2 id="availableSlots">--</h2>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon red">●</div>
+                    <div>
+                        <p>Occupied</p>
+                        <h2 id="occupiedSlots">--</h2>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon purple">₹</div>
+                    <div>
+                        <p>Hourly Rate</p>
+                        <h2 id="hourlyRate">--</h2>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="customer-panel" id="parking">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Parking Spaces</h2>
+                    <p>Select an available space to make a reservation.</p>
+                </div>
+
+                <button class="refresh-button" id="refreshSlots">
+                    ↻ Refresh
+                </button>
+            </div>
+
+            <div class="slot-legend">
+                <span><i class="legend-dot available-dot"></i> Available</span>
+                <span><i class="legend-dot occupied-dot"></i> Occupied</span>
+                <span><i class="legend-dot selected-dot"></i> Selected</span>
+            </div>
+
+            <div class="customer-slot-grid" id="slotGrid">
+                Loading parking spaces...
+            </div>
+
+            <p id="slotMessage" class="message"></p>
+
+        </section>
+
+        <section class="customer-panel booking-panel" id="booking">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Reserve a Parking Space</h2>
+                    <p>Choose your parking space and reservation time.</p>
+                </div>
+            </div>
+
+            <form id="bookingForm">
+
+                <div class="booking-grid">
+
+                    <div class="form-group">
+                        <label for="selectedSlot">Selected Space</label>
+                        <input
+                            type="text"
+                            id="selectedSlot"
+                            placeholder="Select a slot above"
+                            readonly
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startTime">Start Time</label>
+                        <input type="datetime-local" id="startTime" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endTime">End Time</label>
+                        <input type="datetime-local" id="endTime" required>
+                    </div>
+
+                </div>
+
+                <div class="price-summary">
+                    <div>
+                        <span>Hourly rate</span>
+                        <strong id="bookingRate">₹40/hour</strong>
+                    </div>
+
+                    <div>
+                        <span>Estimated total</span>
+                        <strong id="estimatedPrice">₹0</strong>
+                    </div>
+                </div>
+
+                <button type="submit" class="primary-button" id="bookButton">
+                    Continue to Booking
+                </button>
+
+                <p id="bookingMessage" class="message"></p>
+
+            </form>
+
+        </section>
+
+        <section class="customer-panel" id="my-bookings">
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Bookings</h2>
+                    <p>View your parking reservation history.</p>
+                </div>
+
+                <button class="refresh-button" id="refreshBookings">
+                    ↻ Refresh
+                </button> 
+            </div>
+
+            <div class="booking-table-wrapper">
+
+                <table class="booking-table">
+
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Space</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="bookingTableBody">
+                        <tr>
+                            <td colspan="7">Loading bookings...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="customer-footer">
+            Smart Parking Management System
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+
+</body>
+</html>

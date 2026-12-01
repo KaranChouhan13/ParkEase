@@ -1,0 +1,34 @@
+{
+    "A1": {
+        "coordinates": null,
+        "status": "OCCUPIED"
+    },
+    "A2": {
+        "coordinates": null,
+        "status": "OCCUPIED"
+    },
+    "A3": {
+        "coordinates": null,
+        "status": "AVAILABLE"
+    },
+    "A4": {
+        "coordinates": null,
+        "status": "AVAILABLE"
+    },
+    "B1": {
+        "coordinates": null,
+        "status": "AVAILABLE"
+    },
+    "B2": {
+        "coordinates": null,
+        "status": "AVAILABLE"
+    },
+    "B3": {
+        "coordinates": null,
+        "status": "AVAILABLE"
+    },
+    "B4": {
+        "coordinates": null,
+        "status": "AVAILABLE"
+    }
+}
