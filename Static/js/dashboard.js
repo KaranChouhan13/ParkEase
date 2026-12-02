@@ -1,3 +1,4 @@
+
 async function loadParkingData() {
     const message = document.getElementById("systemMessage");
 
@@ -16,6 +17,12 @@ async function loadParkingData() {
         document.getElementById("occupiedSlots").textContent = data.occupied;
         document.getElementById("availableSlots").textContent = data.available;
 
+        const reservedElement = document.getElementById("reservedSlots");
+
+        if (reservedElement) {
+            reservedElement.textContent = data.reserved || 0;
+        }
+
         const slotContainer = document.getElementById("slotGrid");
         slotContainer.innerHTML = "";
 
@@ -31,21 +38,30 @@ async function loadParkingData() {
             const statusText = document.createElement("p");
             statusText.textContent = details.status;
 
-            // Manual status control button
             const statusButton = document.createElement("button");
             statusButton.className = "manual-slot-button";
 
             if (details.status === "AVAILABLE") {
                 statusButton.textContent = "Mark Occupied";
                 statusButton.dataset.newStatus = "OCCUPIED";
+
+            } else if (details.status === "RESERVED") {
+                statusButton.textContent = "Reserved";
+                statusButton.disabled = true;
+
             } else {
                 statusButton.textContent = "Mark Available";
                 statusButton.dataset.newStatus = "AVAILABLE";
             }
 
-            statusButton.addEventListener("click", () => {
-                updateSlotStatus(slotNumber, statusButton.dataset.newStatus);
-            });
+            if (!statusButton.disabled) {
+                statusButton.addEventListener("click", () => {
+                    updateSlotStatus(
+                        slotNumber,
+                        statusButton.dataset.newStatus
+                    );
+                });
+            }
 
             card.appendChild(heading);
             card.appendChild(statusText);
@@ -61,7 +77,8 @@ async function loadParkingData() {
     }
 }
 
-async function updateSlotStatus(slotNumber, newStatus) {
+
+    async function updateSlotStatus(slotNumber, newStatus) {
     const message = document.getElementById("systemMessage");
 
     try {

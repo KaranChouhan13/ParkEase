@@ -1,11 +1,11 @@
 {
     "A1": {
         "coordinates": null,
-        "status": "OCCUPIED"
+        "status": "AVAILABLE"
     },
     "A2": {
         "coordinates": null,
-        "status": "OCCUPIED"
+        "status": "AVAILABLE"
     },
     "A3": {
         "coordinates": null,
@@ -29,6 +29,6 @@
     },
     "B4": {
         "coordinates": null,
-        "status": "AVAILABLE"
+        "status": "OCCUPIED"
     }
 }

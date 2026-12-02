@@ -93,63 +93,96 @@ def admin_page():
 def customer_page():
     return render_template("customer_dashboard.html")
 
+
 @app.route("/api/slots", methods=["GET"])
+@login_required
+@role_required("ADMIN")
 def get_slots():
-    slots = load_slots()
     connection = get_connection()
 
     try:
         now = datetime.now(timezone.utc)
 
-        active_bookings = connection.execute("""
-            SELECT
-                s.slot_number,
-                b.start_time,
-                b.end_time
-            FROM bookings b
-            JOIN parking_slots s ON b.slot_id = s.id
-            WHERE b.status = 'CONFIRMED'
+        db_slots = connection.execute("""
+            SELECT id, slot_number, occupancy_status, manual_status
+            FROM parking_slots
+            ORDER BY slot_number
         """).fetchall()
 
-        occupied_slots = set()
+        bookings = connection.execute("""
+            SELECT slot_id, start_time, end_time, status
+            FROM bookings
+            WHERE status IN ('CONFIRMED', 'PENDING_PAYMENT')
+            ORDER BY start_time
+        """).fetchall()
 
-        for booking in active_bookings:
-            start_time = datetime.fromisoformat(booking["start_time"])
-            end_time = datetime.fromisoformat(booking["end_time"])
+        bookings_by_slot = {}
 
-            if start_time.tzinfo is None:
-                start_time = start_time.replace(tzinfo=timezone.utc)
+        for booking in bookings:
+            bookings_by_slot.setdefault(
+                booking["slot_id"], []
+            ).append(booking)
 
-            if end_time.tzinfo is None:
-                end_time = end_time.replace(tzinfo=timezone.utc)
+        slots = {}
 
-            if start_time <= now <= end_time:
-                occupied_slots.add(booking["slot_number"])
+        for slot in db_slots:
+            slot_id = slot["id"]
+            status = slot["manual_status"]
 
-        for slot_id, slot_data in slots.items():
-            if slot_id in occupied_slots:
-                slot_data["status"] = "OCCUPIED"
+            current_booking = False
+            future_booking = False
 
+            for booking in bookings_by_slot.get(slot_id, []):
+                start = parse_booking_time(booking["start_time"])
+                end = parse_booking_time(booking["end_time"])
+
+                if not start or not end:
+                    continue
+
+                if start <= now < end:
+                    current_booking = True
+                    break
+
+                if now < start:
+                    future_booking = True
+
+            if slot["manual_status"] == "OCCUPIED":
+                status = "OCCUPIED"
+            elif current_booking:
+                status = "OCCUPIED"
+            elif future_booking:
+                status = "RESERVED"
+            else:
+                status = "AVAILABLE"
+
+            slots[slot["slot_number"]] = {
+                "status": status
+            }
+
+        total = len(slots)
+        occupied = sum(
+            1 for slot in slots.values()
+            if slot["status"] == "OCCUPIED"
+        )
+        reserved = sum(
+            1 for slot in slots.values()
+            if slot["status"] == "RESERVED"
+        )
         available = sum(
             1 for slot in slots.values()
             if slot["status"] == "AVAILABLE"
         )
 
-        occupied = sum(
-            1 for slot in slots.values()
-            if slot["status"] == "OCCUPIED"
-        )
-
         return jsonify({
-            "total": len(slots),
-            "available": available,
+            "total": total,
             "occupied": occupied,
+            "reserved": reserved,
+            "available": available,
             "slots": slots
         })
 
     except Exception as error:
         print("Slot status error:", error)
-
         return jsonify({
             "error": "Unable to fetch parking slots."
         }), 500
@@ -183,7 +216,7 @@ def update_slot_status(slot_id):
     try:
         # Find the slot in SQLite
         slot = connection.execute(
-            "SELECT id FROM parking_slots WHERE slot_number = ?",
+            "SELECT id, manual_status FROM parking_slots WHERE slot_number = ?",
             (slot_id,)
         ).fetchone()
 
@@ -192,28 +225,14 @@ def update_slot_status(slot_id):
 
         slot_db_id = slot["id"]
 
-        # Prevent manually freeing a slot with an active booking
-        if new_status == "AVAILABLE":
-            active_booking = connection.execute("""
-                SELECT id
-                FROM bookings
-                WHERE slot_id = ?
-                AND status IN ('CONFIRMED', 'PENDING_PAYMENT')
-                LIMIT 1
-            """, (slot_db_id,)).fetchone()
-
-            if active_booking:
-                return jsonify({
-                    "error": "This slot has an active booking and cannot be marked available."
-                }), 400
-
+        
         # Update SQLite
         connection.execute("""
             UPDATE parking_slots
-            SET occupancy_status = ?
+            SET manual_status = ?,
+                occupancy_status = ?
             WHERE id = ?
-        """, (new_status, slot_db_id))
-
+        """, (new_status, new_status, slot_db_id))
         connection.commit()
 
         # Update JSON
@@ -333,21 +352,12 @@ def admin_cancel_booking(booking_id):
             WHERE id = ?
         """, (booking_id,))
 
-        # Release the slot only if no other active booking uses it.
-        active_booking = connection.execute("""
-            SELECT id
-            FROM bookings
-            WHERE slot_id = ?
-              AND status NOT IN ('CANCELLED', 'COMPLETED')
-            LIMIT 1
-        """, (booking["slot_id"],)).fetchone()
-
-        if not active_booking:
-            connection.execute("""
-                UPDATE parking_slots
-                SET occupancy_status = 'AVAILABLE'
-                WHERE id = ?
-            """, (booking["slot_id"],))
+        # Restore the slot's manual status after cancellation.
+        connection.execute("""
+            UPDATE parking_slots
+            SET occupancy_status = manual_status
+            WHERE id = ?
+        """, (booking["slot_id"],))
 
         connection.commit()
 
@@ -507,26 +517,30 @@ def customer_slots():
 
     connection = get_connection()
 
-    slots = connection.execute("""
-        SELECT id, slot_number, occupancy_status
-        FROM parking_slots
-        ORDER BY slot_number
-    """).fetchall()
+    try:
+        slots = connection.execute("""
+            SELECT id, slot_number, manual_status
+            FROM parking_slots
+            ORDER BY slot_number
+        """).fetchall()
 
-    result = []
+        result = []
 
-    for slot in slots:
+        for slot in slots:
+            manually_occupied = slot["manual_status"] == "OCCUPIED"
 
-        result.append({
-            "id": slot["id"],
-            "slot_number": slot["slot_number"],
-            "status": slot["occupancy_status"]
-        })
+            result.append({
+                "id": slot["id"],
+                "slot_number": slot["slot_number"],
+                "status": "OCCUPIED" if manually_occupied else "AVAILABLE",
+                "manual_status": slot["manual_status"],
+                "selectable": not manually_occupied
+            })
 
-    connection.close()
+        return jsonify({"slots": result})
 
-    return jsonify({"slots": result})
-
+    finally:
+        connection.close()
 
 # CUSTOMER: GET PRICING
 @app.route("/api/customer/pricing", methods=["GET"])
@@ -559,16 +573,14 @@ def create_booking():
     if not slot_id or not start_time or not end_time:
         return jsonify({
             "error": "Slot, start time and end time are required."
-    }), 400
+        }), 400
 
     if end_time <= start_time:
         return jsonify({
             "error": "End time must be after start time."
         }), 400
 
-    duration_seconds = (
-        end_time - start_time
-    ).total_seconds()
+    duration_seconds = (end_time - start_time).total_seconds()
 
     if duration_seconds < 1800:
         return jsonify({
@@ -581,47 +593,42 @@ def create_booking():
         }), 400
 
     duration_hours = ceil(duration_seconds / 3600)
-
     amount = duration_hours * HOURLY_RATE
-
     user_id = session["user_id"]
 
     connection = get_connection()
 
     try:
-
-        # Prevent simultaneous booking requests from
-        # creating overlapping reservations.
         connection.execute("BEGIN IMMEDIATE")
 
         slot = connection.execute("""
-            SELECT id, slot_number, occupancy_status
+            SELECT id, slot_number, manual_status
             FROM parking_slots
             WHERE id = ?
         """, (slot_id,)).fetchone()
 
         if not slot:
             connection.rollback()
-
             return jsonify({
                 "error": "Parking slot not found."
             }), 404
 
-        if slot["occupancy_status"] != "AVAILABLE":
+        # Manual admin occupancy blocks all reservations.
+        if slot["manual_status"] == "OCCUPIED":
             connection.rollback()
-
             return jsonify({
                 "error": "This parking slot is currently occupied."
             }), 400
 
-        # Check overlapping bookings
+        # Reject only reservations that overlap the requested interval.
         overlapping = connection.execute("""
             SELECT id
             FROM bookings
             WHERE slot_id = ?
-              AND status NOT IN ('CANCELLED', 'COMPLETED')
+              AND status IN ('CONFIRMED', 'PENDING_PAYMENT')
               AND start_time < ?
               AND end_time > ?
+            LIMIT 1
         """, (
             slot_id,
             end_time.isoformat(),
@@ -630,7 +637,6 @@ def create_booking():
 
         if overlapping:
             connection.rollback()
-
             return jsonify({
                 "error": "This slot is already booked for the selected time."
             }), 409
@@ -656,11 +662,10 @@ def create_booking():
 
         booking_id = cursor.lastrowid
 
-# Mark slot as occupied/reserved immediately
         connection.execute("""
-        UPDATE parking_slots
-        SET occupancy_status = 'OCCUPIED'
-        WHERE id = ?
+            UPDATE parking_slots
+            SET occupancy_status = 'OCCUPIED'
+            WHERE id = ?
         """, (slot_id,))
 
         connection.commit()
@@ -680,9 +685,7 @@ def create_booking():
         }), 201
 
     except Exception as e:
-
         connection.rollback()
-
         print("Booking error:", e)
 
         return jsonify({
@@ -691,7 +694,6 @@ def create_booking():
 
     finally:
         connection.close()
-
 
 # CUSTOMER: VIEW MY BOOKINGS
 @app.route("/api/customer/bookings", methods=["GET"])
@@ -735,61 +737,55 @@ def get_customer_bookings():
 def cancel_booking(booking_id):
 
     user_id = session["user_id"]
-
     connection = get_connection()
 
-    booking = connection.execute("""
-        SELECT id, slot_id, status, start_time
-        FROM bookings
-        WHERE id = ? AND user_id = ?
-    """, (booking_id, user_id)).fetchone()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
 
-    if not booking:
+        booking = connection.execute("""
+            SELECT id, slot_id, status, start_time
+            FROM bookings
+            WHERE id = ? AND user_id = ?
+        """, (booking_id, user_id)).fetchone()
+
+        if not booking:
+            connection.rollback()
+            return jsonify({"error": "Booking not found."}), 404
+
+        if booking["status"] not in ("PENDING_PAYMENT", "CONFIRMED"):
+            connection.rollback()
+            return jsonify({"error": "This booking cannot be cancelled."}), 400
+
+        start_time = parse_booking_time(booking["start_time"])
+        if start_time and start_time <= datetime.now(timezone.utc):
+            connection.rollback()
+            return jsonify({"error": "Started bookings cannot be cancelled."}), 400
+
+        connection.execute("""
+            UPDATE bookings
+            SET status = 'CANCELLED'
+            WHERE id = ? AND user_id = ?
+        """, (booking_id, user_id))
+
+        # Restore the slot's manual status after cancellation.
+        connection.execute("""
+            UPDATE parking_slots
+            SET occupancy_status = manual_status
+            WHERE id = ?
+        """, (booking["slot_id"],))
+
+        connection.commit()
+        return jsonify({"message": "Booking cancelled successfully."})
+
+    except Exception as error:
+        connection.rollback()
+        print("Customer cancellation error:", error)
+        return jsonify({"error": "Unable to cancel booking."}), 500
+
+    finally:
         connection.close()
 
-        return jsonify({
-            "error": "Booking not found."
-        }), 404
 
-    if booking["status"] not in (
-        "PENDING_PAYMENT", "CONFIRMED"
-    ):
-        connection.close()
-
-        return jsonify({
-            "error": "This booking cannot be cancelled."
-        }), 400
-
-    start_time = parse_booking_time(
-        booking["start_time"]
-    )
-
-    if start_time and start_time <= datetime.now(timezone.utc):
-        connection.close()
-
-        return jsonify({
-            "error": "Started bookings cannot be cancelled."
-        }), 400
-
-    connection.execute("""
-        UPDATE bookings
-        SET status = 'CANCELLED'
-        WHERE id = ? AND user_id = ?
-    """, (booking_id, user_id))
-    # Release the parking slot
-    connection.execute("""
-    UPDATE parking_slots
-    SET occupancy_status = 'AVAILABLE'
-    WHERE id = ?
-    """, (booking["slot_id"],))
-    connection.commit()
-    connection.close()
-
-    return jsonify({
-        "message": "Booking cancelled successfully."
-    })
-
-# ==========================================
 # CUSTOMER PAYMENT SYSTEM
 # ==========================================
 

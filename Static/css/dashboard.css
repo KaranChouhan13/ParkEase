@@ -765,3 +765,16 @@ body {
         width: 100%;
     }
 }
+.slot-card.reserved {
+    border-left: 4px solid #d97706;
+    background: #fffbeb;
+}
+
+.slot-card.reserved p {
+    color: #b45309;
+}
+
+.manual-slot-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}

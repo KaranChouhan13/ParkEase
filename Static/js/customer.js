@@ -56,11 +56,10 @@ async function loadSlots() {
         const slots = data.slots || [];
 
         const available = slots.filter(
-            slot => slot.status === "AVAILABLE"
-        ).length;
+    slot => slot.selectable
+).length;
 
-        const occupied = slots.length - available;
-
+const occupied = slots.length - available;
         totalSlotsElement.textContent = slots.length;
         availableSlotsElement.textContent = available;
         occupiedSlotsElement.textContent = occupied;
@@ -68,7 +67,7 @@ async function loadSlots() {
         slotGrid.innerHTML = "";
 
         slots.forEach(slot => {
-            const isAvailable = slot.status === "AVAILABLE";
+            const isAvailable = slot.selectable;
 
             const card = document.createElement("button");
             card.type = "button";
